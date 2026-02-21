@@ -166,6 +166,27 @@ html {
   background: rgb(var(--color-background));
 }
 
+/* iOS PWA Safe Area Inset Utilities (017-ios-pwa-enhancements)
+ * Use these classes to prevent content from being obscured by iPhone hardware:
+ *   .safe-top   — apply to headers/nav to clear the notch / Dynamic Island
+ *   .safe-bottom — apply to bottom-fixed elements to clear the Home Indicator
+ *   .safe-sides  — apply to full-width containers in landscape PWA mode to clear
+ *                  the sensor housing on newer iPhones
+ * All classes are no-ops on non-iOS or non-PWA environments.
+ */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.safe-sides {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
 body {
   color: rgb(var(--color-text-default));
   background: rgb(var(--color-background));

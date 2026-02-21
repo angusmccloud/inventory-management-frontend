@@ -11,12 +11,22 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getUserContext } from '@/lib/auth';
 import ShoppingList from '@/components/shopping-list/ShoppingList';
-import { PageLoading, PageContainer } from '@/components/common';
+import { PageLoading, PageContainer, PullToRefresh } from '@/components/common';
+import { usePWAMode } from '@/hooks/usePWAMode';
 
 export default function ShoppingListPage() {
   const router = useRouter();
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // refreshKey causes ShoppingList to remount and re-fetch on PTR (017-ios-pwa-enhancements)
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // Detect iOS PWA mode
+  const { isPWA } = usePWAMode();
+
+  const handleShoppingRefresh = async (): Promise<void> => {
+    setRefreshKey((k) => k + 1);
+  };
 
   useEffect(() => {
     // Get family ID from user context
@@ -40,9 +50,14 @@ export default function ShoppingListPage() {
     return null; // Will redirect
   }
 
-  return (
+  const shoppingContent = (
     <PageContainer>
-      <ShoppingList familyId={familyId} />
+      <ShoppingList key={refreshKey} familyId={familyId} />
     </PageContainer>
+  );
+  return isPWA ? (
+    <PullToRefresh onRefresh={handleShoppingRefresh}>{shoppingContent}</PullToRefresh>
+  ) : (
+    shoppingContent
   );
 }

@@ -6,7 +6,16 @@ import { SnackbarProvider } from '@/contexts/SnackbarContext';
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#FFFFFF', // Match light mode background color
+  // PWA: viewport-fit=cover allows content to extend under iOS notch/Dynamic Island.
+  // Safe-area inset CSS utilities in globals.css compensate for hardware obstructions.
+  viewportFit: 'cover',
+  // Set brand-aware theme color for iOS PWA status bar.
+  // Matches --color-primary (34 71 130 = #224782) from globals.css.
+  // Light mode: primary blue. Dark mode: deeper blue.
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#224782' },
+    { media: '(prefers-color-scheme: dark)', color: '#224782' },
+  ],
 };
 
 export const metadata: Metadata = {

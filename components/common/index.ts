@@ -98,3 +98,7 @@ export type { PageContainerProps } from './PageContainer/PageContainer';
 // Quantity Controls
 export { default as QuantityControls } from './QuantityControls';
 export type { QuantityControlsProps } from './QuantityControls';
+
+// Pull-to-Refresh (017-ios-pwa-enhancements)
+export { PullToRefresh } from './PullToRefresh';
+export type { PullToRefreshProps } from './PullToRefresh/PullToRefresh.types';

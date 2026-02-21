@@ -14,8 +14,9 @@ import { listMembers } from '@/lib/api/members';
 import { Family, Member } from '@/types/entities';
 import CreateFamilyForm from '@/components/family/CreateFamilyForm';
 import NFCStatsWidget from '@/components/dashboard/NFCStatsWidget';
-import { PageLoading, PageContainer, PageHeader } from '@/components/common';
+import { PageLoading, PageContainer, PageHeader, PullToRefresh } from '@/components/common';
 import { Text } from '@/components/common/Text/Text';
+import { usePWAMode } from '@/hooks/usePWAMode';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -24,6 +25,9 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [showCreateFamily, setShowCreateFamily] = useState<boolean>(false);
+
+  // Detect iOS PWA mode for pull-to-refresh (017-ios-pwa-enhancements)
+  const { isPWA } = usePWAMode();
 
   useEffect(() => {
     loadFamily();
@@ -123,7 +127,7 @@ export default function DashboardPage() {
     );
   }
 
-  return (
+  const dashboardContent = (
     <PageContainer>
       <div className="space-y-6">
         <PageHeader
@@ -214,5 +218,10 @@ export default function DashboardPage() {
         {family && getUserContext()?.role === 'admin' && <NFCStatsWidget />}
       </div>
     </PageContainer>
+  );
+  return isPWA ? (
+    <PullToRefresh onRefresh={loadFamily}>{dashboardContent}</PullToRefresh>
+  ) : (
+    dashboardContent
   );
 }

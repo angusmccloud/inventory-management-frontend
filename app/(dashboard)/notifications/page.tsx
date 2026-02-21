@@ -17,11 +17,14 @@ import { getUserContext, setUserContext as saveUserContext } from '@/lib/auth';
 import { getErrorMessage, isApiClientError } from '@/lib/api-client';
 import { LowStockNotification, InventoryItem } from '@/types/entities';
 import type { UserContext } from '@/types/entities';
-import { PageLoading, PageContainer, PageHeader, Text, ToggleButton } from '@/components/common';
+import { PageLoading, PageContainer, PageHeader, Text, ToggleButton, PullToRefresh } from '@/components/common';
 import { useSnackbar } from '@/contexts/SnackbarContext';
+import { usePWAMode } from '@/hooks/usePWAMode';
 
 export default function NotificationsPage() {
   const { showSnackbar } = useSnackbar();
+  // Detect iOS PWA mode for pull-to-refresh (017-ios-pwa-enhancements)
+  const { isPWA } = usePWAMode();
   const [notifications, setNotifications] = useState<LowStockNotification[]>([]);
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -256,7 +259,7 @@ export default function NotificationsPage() {
     return <PageLoading message="Loading notifications..." fullHeight={false} />;
   }
 
-  return (
+  const notificationsContent = (
     <PageContainer>
       {/* Page header with toggle */}
       <PageHeader
@@ -322,5 +325,10 @@ export default function NotificationsPage() {
         </div>
       )}
     </PageContainer>
+  );
+  return isPWA ? (
+    <PullToRefresh onRefresh={fetchNotifications}>{notificationsContent}</PullToRefresh>
+  ) : (
+    notificationsContent
   );
 }

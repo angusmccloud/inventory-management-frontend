@@ -6,7 +6,7 @@
 
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import {
   isAuthenticated,
@@ -18,7 +18,8 @@ import { listNotifications } from '@/lib/api/notifications';
 import { listInventoryItems } from '@/lib/api/inventory';
 import { listUserFamilies } from '@/lib/api/families';
 import { listSuggestions } from '@/lib/api/suggestions';
-import { getNavigationItems, isNavItemActive } from '@/lib/navigation';
+import { getNavigationItems, isNavItemActive, isRootPage, getLogicalParent } from '@/lib/navigation';
+import { usePWAMode } from '@/hooks/usePWAMode';
 import { UserContext } from '@/types/entities';
 import { PageLoading } from '@/components/common';
 import { Button } from '@/components/common/Button/Button';
@@ -32,6 +33,34 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [activeNotificationCount, setActiveNotificationCount] = useState<number>(0);
   const [activeSuggestionCount, setActiveSuggestionCount] = useState<number>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [navHeight, setNavHeight] = useState<number>(0);
+  const navRef = useRef<HTMLElement>(null);
+
+  // Detect iOS PWA mode (SSR-safe)
+  const { isPWA } = usePWAMode();
+
+  // Measure nav height so <main> can compensate for sticky positioning (T006)
+  useEffect(() => {
+    if (!isPWA || !navRef.current) return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) {
+        setNavHeight(entry.contentRect.height);
+      }
+    });
+    observer.observe(navRef.current);
+    return () => observer.disconnect();
+  }, [isPWA]);
+
+  // Back navigation handler (T008)
+  // Falls back to logical parent if history is shallow (cold-launch deep-link).
+  const handleBack = useCallback(() => {
+    if (window.history.length > 2) {
+      router.back();
+    } else {
+      router.push(getLogicalParent(pathname));
+    }
+  }, [router, pathname]);
 
   // Get navigation items filtered by user role
   const isAdmin = userContext?.role === 'admin';
@@ -135,10 +164,43 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Navigation */}
-      <nav className="bg-surface shadow">
+      {/* Navigation
+           PWA: sticky top-0 z-50 pins the header above content.
+           safe-top pads for the iOS status bar / Dynamic Island (T005).
+           Bottom safe area: any future bottom-fixed elements must apply
+           safe-bottom (pb-[env(safe-area-inset-bottom)]) to avoid
+           Home Indicator overlap (T017).
+      */}
+      <nav
+        ref={navRef}
+        className={`bg-surface shadow${isPWA ? ' sticky top-0 z-50 safe-top' : ''}`}
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between">
+            {/* Back button — PWA only, non-root pages (T007) */}
+            {isPWA && !isRootPage(pathname) && (
+              <button
+                type="button"
+                aria-label="Go back"
+                onClick={handleBack}
+                className="mr-2 flex items-center gap-1 text-sm text-text-secondary hover:text-text-default"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="h-5 w-5"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                Back
+              </button>
+            )}
             {/* Brand */}
             <div className="flex flex-shrink-0 items-center">
               <h1 className="text-xl font-bold text-secondary">Inventory HQ</h1>
@@ -302,8 +364,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </nav>
 
-      {/* Main content */}
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+      {/* Main content
+           PWA: paddingTop compensates for the sticky nav height so the first
+           content item is never hidden behind the fixed header (T006).
+      */}
+      <main
+        className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
+        style={isPWA && navHeight > 0 ? { paddingTop: `${navHeight}px` } : undefined}
+      >
+        {children}
+      </main>
     </div>
   );
 }

@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { SuggestionList } from '@/components/suggestions/SuggestionList';
-import { Button, Text, Card, PageLoading, TabNavigation, PageContainer } from '@/components/common';
+import { Button, Text, Card, PageLoading, TabNavigation, PageContainer, PullToRefresh } from '@/components/common';
 import { getUserContext } from '@/lib/auth';
 import { listUserFamilies } from '@/lib/api/families';
 import type { Tab } from '@/components/common/TabNavigation/TabNavigation.types';
+import { usePWAMode } from '@/hooks/usePWAMode';
 
 export default function SuggestionsPage() {
   const router = useRouter();
@@ -16,6 +17,15 @@ export default function SuggestionsPage() {
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
+  // refreshKey causes SuggestionList to remount and re-fetch on PTR (017-ios-pwa-enhancements)
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // Detect iOS PWA mode
+  const { isPWA } = usePWAMode();
+
+  const handleSuggestionsRefresh = async (): Promise<void> => {
+    setRefreshKey((k) => k + 1);
+  };
 
   // Define tabs for TabNavigation
   const filterTabs: Tab[] = [
@@ -98,7 +108,7 @@ export default function SuggestionsPage() {
     );
   }
 
-  return (
+  const suggestionsContent = (
     <PageContainer>
       <div className="mb-6 flex items-center justify-between">
         <div>
@@ -138,6 +148,7 @@ export default function SuggestionsPage() {
 
       {/* Suggestions List */}
       <SuggestionList
+        key={refreshKey}
         familyId={familyId}
         isAdmin={isAdmin}
         statusFilter={
@@ -146,5 +157,10 @@ export default function SuggestionsPage() {
         onSuggestionUpdate={handleSuggestionUpdate}
       />
     </PageContainer>
+  );
+  return isPWA ? (
+    <PullToRefresh onRefresh={handleSuggestionsRefresh}>{suggestionsContent}</PullToRefresh>
+  ) : (
+    suggestionsContent
   );
 }

@@ -85,3 +85,34 @@ export function isNavItemActive(item: NavItem, currentPath: string): boolean {
 
   return false;
 }
+
+/**
+ * Root pages are the top-level navigation destinations.
+ * Returns true when `pathname` exactly matches one of the primary nav item hrefs.
+ * Used by the iOS PWA back button to decide whether to show navigation controls.
+ * Feature: 017-ios-pwa-enhancements
+ */
+export function isRootPage(pathname: string): boolean {
+  return navigationItems.some((item) => item.href === pathname);
+}
+
+/**
+ * Returns the logical parent path for a given pathname by stripping
+ * the last path segment (e.g. `/inventory/item-123` → `/inventory`).
+ *
+ * Used as a cold-launch fallback when `window.history.length` is shallow
+ * and `router.back()` would exit the app.
+ * Feature: 017-ios-pwa-enhancements
+ *
+ * @param pathname - The current pathname (e.g. `/inventory/item-123`).
+ * @returns The parent segment path, or `/` if no parent exists.
+ */
+export function getLogicalParent(pathname: string): string {
+  const segments = pathname.replace(/\/$/, '').split('/');
+  if (segments.length <= 2) {
+    // e.g. `/inventory` — no deeper parent; return root
+    return '/';
+  }
+  // Drop the last segment; re-join
+  return segments.slice(0, -1).join('/') || '/';
+}

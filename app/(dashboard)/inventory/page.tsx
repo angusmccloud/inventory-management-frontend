@@ -10,6 +10,8 @@ import { useEffect, useState, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { getUserContext } from '@/lib/auth';
 import { listUserFamilies } from '@/lib/api/families';
+import { usePWAMode } from '@/hooks/usePWAMode';
+import { PullToRefresh } from '@/components/common';
 import { listInventoryItems, archiveInventoryItem, deleteInventoryItem } from '@/lib/api/inventory';
 import { addToShoppingList } from '@/lib/api/shoppingList';
 import { listStorageLocations, listStores } from '@/lib/api/reference-data';
@@ -58,6 +60,9 @@ export default function InventoryPage() {
   const [activeTab, setActiveTab] = useState<string>('inventory');
   const [locationMap, setLocationMap] = useState<Map<string, StorageLocation>>(new Map());
   const [storeMap, setStoreMap] = useState<Map<string, Store>>(new Map());
+
+  // Detect iOS PWA mode for pull-to-refresh (017-ios-pwa-enhancements)
+  const { isPWA } = usePWAMode();
 
   const tabs: Tab[] = isAdmin
     ? [
@@ -295,7 +300,7 @@ export default function InventoryPage() {
     );
   }
 
-  return (
+  const inventoryContent = (
     <PageContainer>
       {/* Header */}
       <PageHeader
@@ -446,5 +451,10 @@ export default function InventoryPage() {
         />
       )}
     </PageContainer>
+  );
+  return isPWA ? (
+    <PullToRefresh onRefresh={loadInventory}>{inventoryContent}</PullToRefresh>
+  ) : (
+    inventoryContent
   );
 }
