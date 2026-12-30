@@ -205,9 +205,7 @@ export const refreshAccessToken = async (): Promise<boolean> => {
   return persistSessionFromAmplify({ forceRefresh: true });
 };
 
-const persistSessionFromAmplify = async (
-  options?: SessionPersistenceOptions
-): Promise<boolean> => {
+const persistSessionFromAmplify = async (options?: SessionPersistenceOptions): Promise<boolean> => {
   try {
     const session = await fetchAuthSession(options);
 
@@ -272,6 +270,26 @@ export const handleLogin = (idToken: string, refreshToken: string): void => {
 };
 
 /**
+ * Sign in, replacing any session Amplify still holds.
+ *
+ * clearAuth only removes our own tokens, so Amplify can still be signed in when the
+ * login page is shown. The old session is never reused: it may belong to someone else,
+ * and the password just typed would go unchecked.
+ */
+const signInFresh = async (username: string, password: string): ReturnType<typeof signIn> => {
+  try {
+    return await signIn({ username, password });
+  } catch (error) {
+    if (!isUserAlreadyAuthenticatedError(error)) {
+      throw error;
+    }
+    await signOut();
+    clearAuth();
+    return signIn({ username, password });
+  }
+};
+
+/**
  * Login with email and password
  *
  * Authenticates user via Cognito and stores tokens
@@ -281,10 +299,7 @@ export const login = async (
   password: string
 ): Promise<{ success: boolean; message?: string; requiresVerification?: boolean }> => {
   try {
-    const { isSignedIn, nextStep } = await signIn({
-      username: email,
-      password,
-    });
+    const { isSignedIn, nextStep } = await signInFresh(email, password);
 
     if (!isSignedIn && nextStep.signInStep === 'CONFIRM_SIGN_UP') {
       return {
@@ -312,24 +327,6 @@ export const login = async (
     };
   } catch (error) {
     console.error('Login error:', error);
-
-    if (isUserAlreadyAuthenticatedError(error)) {
-      const restored = await persistSessionFromAmplify();
-      if (restored) {
-        return { success: true };
-      }
-
-      try {
-        await signOut();
-      } catch (signOutError) {
-        console.error('Failed to clear stale Amplify session:', signOutError);
-      }
-
-      return {
-        success: false,
-        message: 'We cleared a stale session. Please try logging in again.',
-      };
-    }
 
     return {
       success: false,

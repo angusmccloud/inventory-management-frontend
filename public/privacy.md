@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last Updated: January 4, 2026
+Last Updated: December 29, 2026
 
 This Privacy Policy explains how we collect, use, and protect your information when you use the Service.
 
@@ -21,6 +21,10 @@ If you submit a message through the contact form, we collect:
 - Name
 - Email address
 - Message content
+
+### Recipe Import
+
+If you paste text to create a recipe, we send that text to an AI service hosted by Amazon Web Services (AWS), which turns it into a recipe for you to check. We do not store the pasted text, only the recipe you choose to save. The text is not used to train AI models. Please do not paste personal or sensitive information.
 
 ### Authentication Data
 
@@ -58,7 +62,7 @@ We do not sell your personal information.
 
 We may share information only:
 
-- With service providers necessary to operate the Service
+- With service providers necessary to operate the Service, including AWS for hosting and recipe import
 - If required by law or legal process
 
 ## 6. Data Security

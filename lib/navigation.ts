@@ -35,6 +35,12 @@ export const navigationItems: NavItem[] = [
     href: '/shopping-list',
   },
   {
+    id: 'recipes',
+    label: 'Recipes',
+    href: '/recipes',
+    matchPaths: ['/recipes'],
+  },
+  {
     id: 'suggestions',
     label: 'Suggestions',
     href: '/suggestions',
