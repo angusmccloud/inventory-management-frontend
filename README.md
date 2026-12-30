@@ -13,7 +13,7 @@ Modern web application for family inventory management built with Next.js 15 (Ap
 
 ## Prerequisites
 
-- Node.js 20.x or higher
+- Node.js 24.x or higher
 - npm or yarn
 
 ## Getting Started
