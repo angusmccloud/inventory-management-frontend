@@ -30,7 +30,26 @@ export interface RecipeContent {
   steps: RecipeStep[];
 }
 
-export interface Recipe extends RecipeContent {
+export type RecipeLabelKind = 'category' | 'tag';
+
+/** A recipe category or tag. */
+export interface RecipeLabel {
+  labelId: string;
+  name: string;
+}
+
+export interface RecipeLabels {
+  categories: RecipeLabel[];
+  tags: RecipeLabel[];
+}
+
+/** What a family saves. Shared links only get RecipeContent. */
+export interface RecipeInput extends RecipeContent {
+  categoryId: string | null;
+  tagIds: string[];
+}
+
+export interface Recipe extends RecipeInput {
   recipeId: string;
   familyId: string;
   shareId: string | null;
@@ -44,6 +63,8 @@ export interface RecipeSummary {
   title: string;
   description: string | null;
   servings: number | null;
+  categoryId: string | null;
+  tagIds: string[];
   updatedAt: string;
 }
 
@@ -77,6 +98,8 @@ export interface RecipeDraft {
   servings: number | null;
   ingredients: { amount: string; name: string; note: string | null; group: string | null }[];
   steps: RecipeStep[];
+  categoryId?: string | null;
+  tagIds?: string[];
 }
 
 export interface ImportedRecipe extends RecipeDraft {

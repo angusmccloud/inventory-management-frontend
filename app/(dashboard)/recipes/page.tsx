@@ -17,8 +17,12 @@ import {
   PageContainer,
   PageHeader,
   PageLoading,
+  Select,
   Text,
 } from '@/components/common';
+import RecipeLabelBadges from '@/components/recipes/RecipeLabelBadges';
+import TagPicker from '@/components/recipes/TagPicker';
+import { useRecipeLabels } from '@/hooks/useRecipeLabels';
 import { getUserContext } from '@/lib/auth';
 import { listRecipes } from '@/lib/api/recipes';
 import type { RecipeSummary } from '@/types/recipe';
@@ -27,7 +31,11 @@ export default function RecipesPage() {
   const router = useRouter();
   const [recipes, setRecipes] = useState<RecipeSummary[] | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [familyId, setFamilyId] = useState<string>();
+  const { labels, error: labelsError } = useRecipeLabels(familyId);
   const [search, setSearch] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [tagIds, setTagIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,6 +47,7 @@ export default function RecipesPage() {
     listRecipes(user.familyId)
       .then((loaded) => {
         setIsAdmin(user.role === 'admin');
+        setFamilyId(user.familyId);
         setRecipes(loaded);
       })
       .catch((err: unknown) =>
@@ -52,9 +61,24 @@ export default function RecipesPage() {
   if (!recipes) return <PageLoading message="Loading recipes..." fullHeight={false} />;
 
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = recipes.filter((recipe) =>
-    words.every((word) => recipe.title.toLowerCase().includes(word))
+  const found = recipes.filter(
+    (recipe) =>
+      words.every((word) => recipe.title.toLowerCase().includes(word)) &&
+      (!categoryId || recipe.categoryId === categoryId) &&
+      tagIds.every((tagId) => recipe.tagIds.includes(tagId))
   );
+  // Only offer filters that would find something
+  const categories = (labels?.categories ?? []).filter(({ labelId }) =>
+    recipes.some((recipe) => recipe.categoryId === labelId)
+  );
+  const tags = (labels?.tags ?? []).filter(({ labelId }) =>
+    recipes.some((recipe) => recipe.tagIds.includes(labelId))
+  );
+  const clearFilters = (): void => {
+    setSearch('');
+    setCategoryId('');
+    setTagIds([]);
+  };
   const addRecipe = (): void => router.push('/recipes/new');
 
   return (
@@ -77,17 +101,40 @@ export default function RecipesPage() {
         />
       ) : (
         <div className="space-y-6">
-          <Input
-            label="Search"
-            type="text"
-            wrapperClassName="max-w-md"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
+          {labelsError && <Alert severity="warning">{labelsError}</Alert>}
+          <div className="flex flex-col gap-4 md:flex-row">
+            <Input
+              label="Search"
+              type="text"
+              wrapperClassName="md:max-w-md"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            {categories.length > 0 && (
+              <Select
+                label="Category"
+                wrapperClassName="md:max-w-xs"
+                value={categoryId}
+                onChange={setCategoryId}
+                options={[
+                  { value: '', label: 'All categories' },
+                  ...categories.map(({ labelId, name }) => ({ value: labelId, label: name })),
+                ]}
+              />
+            )}
+          </div>
+          {tags.length > 0 && (
+            <TagPicker legend="Tags" tags={tags} selected={tagIds} onChange={setTagIds} />
+          )}
           {found.length === 0 && (
-            <Text variant="body" color="secondary">
-              No recipes match &ldquo;{search.trim()}&rdquo;.
-            </Text>
+            <div className="space-y-3">
+              <Text variant="body" color="secondary">
+                No recipes match.
+              </Text>
+              <Button variant="secondary" size="sm" onClick={clearFilters}>
+                Clear search and filters
+              </Button>
+            </div>
           )}
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {found.map((recipe) => (
@@ -104,6 +151,7 @@ export default function RecipesPage() {
                       Serves {recipe.servings}
                     </Text>
                   )}
+                  <RecipeLabelBadges recipe={recipe} labels={labels} />
                   {recipe.description && (
                     <Text variant="bodySmall" color="secondary" className="mt-2 line-clamp-2">
                       {recipe.description}

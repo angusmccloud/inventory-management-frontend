@@ -9,11 +9,13 @@ import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Link, PageContainer, PageLoading } from '@/components/common';
 import Dialog from '@/components/common/Dialog';
+import RecipeLabelBadges from '@/components/recipes/RecipeLabelBadges';
 import RecipeView from '@/components/recipes/RecipeView';
 import ShareRecipeModal from '@/components/recipes/ShareRecipeModal';
 import ShopRecipeModal from '@/components/recipes/ShopRecipeModal';
 import { useSnackbar } from '@/contexts/SnackbarContext';
 import { useRecipe } from '@/hooks/useRecipe';
+import { useRecipeLabels } from '@/hooks/useRecipeLabels';
 import { deleteRecipe } from '@/lib/api/recipes';
 
 type OpenDialog = 'shop' | 'share' | 'delete' | null;
@@ -23,6 +25,7 @@ export default function RecipePage({ params }: { params: Promise<{ recipeId: str
   const router = useRouter();
   const { showSnackbar } = useSnackbar();
   const { recipe, setRecipe, isAdmin, error } = useRecipe(recipeId);
+  const { labels } = useRecipeLabels(recipe?.familyId);
   const [scale, setScale] = useState(1);
   const [open, setOpen] = useState<OpenDialog>(null);
 
@@ -63,6 +66,7 @@ export default function RecipePage({ params }: { params: Promise<{ recipeId: str
         recipe={recipe}
         scale={scale}
         onScaleChange={setScale}
+        badges={<RecipeLabelBadges recipe={recipe} labels={labels} />}
         actions={
           <>
             {isAdmin && <Button onClick={() => setOpen('shop')}>Add to shopping list</Button>}

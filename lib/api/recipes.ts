@@ -7,7 +7,10 @@ import { apiClient } from '../api-client';
 import type {
   ImportedRecipe,
   Recipe,
-  RecipeContent,
+  RecipeInput,
+  RecipeLabel,
+  RecipeLabelKind,
+  RecipeLabels,
   RecipeSummary,
   ShoppingResult,
   ShoppingReview,
@@ -25,7 +28,7 @@ export const listRecipes = async (familyId: string): Promise<RecipeSummary[]> =>
 export const getRecipe = (familyId: string, recipeId: string): Promise<Recipe> =>
   apiClient.get<Recipe>(one(familyId, recipeId));
 
-export const createRecipe = (familyId: string, content: RecipeContent): Promise<Recipe> =>
+export const createRecipe = (familyId: string, content: RecipeInput): Promise<Recipe> =>
   apiClient.post<Recipe>(base(familyId), content);
 
 /** Reads pasted text into a recipe to check. Returns null when it has no recipe. */
@@ -44,7 +47,7 @@ export const updateRecipe = (
   familyId: string,
   recipeId: string,
   version: number,
-  content: RecipeContent
+  content: RecipeInput
 ): Promise<Recipe> => apiClient.put<Recipe>(one(familyId, recipeId), { ...content, version });
 
 export const deleteRecipe = (familyId: string, recipeId: string): Promise<void> =>
@@ -72,3 +75,24 @@ export const addRecipeToShopping = (
   request: { scale: number; recipeVersion: number; requestId: string; keys: string[] }
 ): Promise<ShoppingResult> =>
   apiClient.post<ShoppingResult>(`${one(familyId, recipeId)}/shopping`, request);
+
+const labels = (familyId: string): string => `/families/${familyId}/recipe-labels`;
+
+export const listRecipeLabels = (familyId: string): Promise<RecipeLabels> =>
+  apiClient.get<RecipeLabels>(labels(familyId));
+
+export const createRecipeLabel = (
+  familyId: string,
+  kind: RecipeLabelKind,
+  name: string
+): Promise<RecipeLabel> => apiClient.post<RecipeLabel>(labels(familyId), { kind, name });
+
+export const renameRecipeLabel = (
+  familyId: string,
+  labelId: string,
+  name: string
+): Promise<RecipeLabel> =>
+  apiClient.put<RecipeLabel>(`${labels(familyId)}/${encodeURIComponent(labelId)}`, { name });
+
+export const deleteRecipeLabel = (familyId: string, labelId: string): Promise<void> =>
+  apiClient.delete<void>(`${labels(familyId)}/${encodeURIComponent(labelId)}`);

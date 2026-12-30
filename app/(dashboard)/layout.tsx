@@ -207,7 +207,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
 
             {/* Desktop Navigation */}
-            <div className="hidden md:flex md:space-x-2 lg:space-x-4">
+            <div className="hidden lg:flex lg:space-x-2 xl:space-x-4">
               {navItems.map((item) => {
                 const isActive = isNavItemActive(item, pathname);
                 const badgeCount =
@@ -228,7 +228,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <a
                     key={item.id}
                     href={item.href}
-                    className={`inline-flex items-center whitespace-nowrap border-b-2 px-2 pt-1 text-sm font-medium lg:px-3 ${
+                    className={`inline-flex items-center whitespace-nowrap border-b-2 px-2 pt-1 text-sm font-medium xl:px-3 ${
                       isActive
                         ? 'border-primary text-text-default'
                         : 'border-transparent text-text-secondary hover:border-border hover:text-text-default'
@@ -251,8 +251,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {/* Right side container */}
             <div className="flex items-center space-x-3">
               {/* Desktop User Info */}
-              <div className="hidden md:flex md:items-center md:space-x-3">
-                <div className="hidden lg:flex lg:flex-col lg:items-end">
+              <div className="hidden lg:flex lg:items-center lg:space-x-3">
+                <div className="hidden xl:flex xl:flex-col xl:items-end">
                   <span className="max-w-[150px] truncate text-sm text-text-secondary">
                     {userContext?.name || userContext?.email}
                   </span>
@@ -268,7 +268,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
 
               {/* Mobile menu button */}
-              <div className="flex items-center md:hidden">
+              <div className="flex items-center lg:hidden">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -310,7 +310,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           {/* Mobile menu */}
           {mobileMenuOpen && (
-            <div className="pb-3 md:hidden">
+            <div className="pb-3 lg:hidden">
               <div className="space-y-1">
                 {navItems.map((item) => {
                   const isActive = isNavItemActive(item, pathname);

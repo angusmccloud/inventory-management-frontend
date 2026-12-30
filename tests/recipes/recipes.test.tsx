@@ -8,7 +8,7 @@ import ImportRecipe from '@/components/recipes/ImportRecipe';
 import * as api from '@/lib/api/recipes';
 import { toRecipeDraft } from '@/lib/quantity';
 import { ApiClientError } from '@/lib/api-client';
-import type { Recipe, RecipeContent } from '@/types/recipe';
+import type { Recipe, RecipeContent, RecipeLabels } from '@/types/recipe';
 
 jest.mock('@/lib/api/recipes');
 const mockSnackbar = jest.fn();
@@ -44,6 +44,19 @@ const recipe: Recipe = {
     { name: 'salt', note: null, group: 'Sauce', amounts: [] },
   ],
   steps: [{ heading: 'Fry', text: 'Fry with 1/4 cup sauce' }],
+  categoryId: 'c1',
+  tagIds: ['t1'],
+};
+
+const labels: RecipeLabels = {
+  categories: [
+    { labelId: 'c2', name: 'Dessert' },
+    { labelId: 'c1', name: 'Dinner' },
+  ],
+  tags: [
+    { labelId: 't1', name: 'Fast' },
+    { labelId: 't2', name: 'One-pan' },
+  ],
 };
 
 beforeAll(() => {
@@ -212,21 +225,32 @@ describe('RecipeForm', () => {
     render(
       <RecipeForm
         initial={toRecipeDraft(recipe)}
+        labels={labels}
         submitLabel="Save"
         onSubmit={onSubmit}
         onCancel={jest.fn()}
       />
     );
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    const { title, description, servings, ingredients, steps } = recipe;
+    const { title, description, servings, ingredients, steps, categoryId, tagIds } = recipe;
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith({ title, description, servings, ingredients, steps })
+      expect(onSubmit).toHaveBeenCalledWith({
+        title,
+        description,
+        servings,
+        ingredients,
+        steps,
+        categoryId,
+        tagIds,
+      })
     );
   });
 
   it('builds a new recipe, ignoring blank lines', async () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined);
-    render(<RecipeForm submitLabel="Save" onSubmit={onSubmit} onCancel={jest.fn()} />);
+    render(
+      <RecipeForm labels={labels} submitLabel="Save" onSubmit={onSubmit} onCancel={jest.fn()} />
+    );
     type(/^Title/, 'Eggs');
     type('Amount of ingredient 1', '2-3');
     type('Name of ingredient 1', 'eggs');
@@ -246,7 +270,51 @@ describe('RecipeForm', () => {
           },
         ],
         steps: [{ heading: null, text: 'Boil' }],
+        categoryId: null,
+        tagIds: [],
       })
+    );
+  });
+
+  it('sets one category and any number of tags', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    render(
+      <RecipeForm
+        initial={toRecipeDraft(recipe)}
+        labels={labels}
+        submitLabel="Save"
+        onSubmit={onSubmit}
+        onCancel={jest.fn()}
+      />
+    );
+    type('Category', 'c2');
+    fireEvent.click(screen.getByLabelText('One-pan'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ categoryId: 'c2', tagIds: ['t1', 't2'] })
+      )
+    );
+  });
+
+  it('keeps the category and tags when they could not be loaded', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    render(
+      <RecipeForm
+        initial={toRecipeDraft(recipe)}
+        labels={null}
+        labelsError="Could not load"
+        submitLabel="Save"
+        onSubmit={onSubmit}
+        onCancel={jest.fn()}
+      />
+    );
+    expect(screen.getByText('Could not load')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ categoryId: 'c1', tagIds: ['t1'] })
+      )
     );
   });
 
@@ -255,6 +323,7 @@ describe('RecipeForm', () => {
     render(
       <RecipeForm
         initial={toRecipeDraft(recipe)}
+        labels={labels}
         submitLabel="Save"
         onSubmit={onSubmit}
         onCancel={jest.fn()}
@@ -275,6 +344,7 @@ describe('RecipeForm', () => {
     render(
       <RecipeForm
         initial={toRecipeDraft(recipe)}
+        labels={labels}
         submitLabel="Save"
         onSubmit={jest.fn()}
         onCancel={jest.fn()}
@@ -337,7 +407,13 @@ describe('ImportRecipe', () => {
       ingredients: [{ amount: 'a pinch', name: 'salt', note: null, group: null }],
     };
     render(
-      <RecipeForm initial={draft} submitLabel="Save" onSubmit={jest.fn()} onCancel={jest.fn()} />
+      <RecipeForm
+        initial={draft}
+        labels={labels}
+        submitLabel="Save"
+        onSubmit={jest.fn()}
+        onCancel={jest.fn()}
+      />
     );
     expect(screen.getByLabelText('Amount of salt')).toHaveValue('a pinch');
     expect(screen.getByText('Try 2, 1 1/2 cups or 2-3')).toBeInTheDocument();

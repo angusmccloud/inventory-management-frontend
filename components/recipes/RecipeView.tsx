@@ -17,6 +17,8 @@ interface RecipeViewProps {
   scale: number;
   onScaleChange: (scale: number) => void;
   actions?: React.ReactNode;
+  /** Category and tags. Left out on shared links. */
+  badges?: React.ReactNode;
 }
 
 interface IngredientGroup<T> {
@@ -38,7 +40,13 @@ export const groupIngredients = <T extends { group: string | null }>(
     return groups;
   }, []);
 
-export default function RecipeView({ recipe, scale, onScaleChange, actions }: RecipeViewProps) {
+export default function RecipeView({
+  recipe,
+  scale,
+  onScaleChange,
+  actions,
+  badges,
+}: RecipeViewProps) {
   const isScaled = Math.abs(scale - 1) > 0.0001;
 
   return (
@@ -54,6 +62,7 @@ export default function RecipeView({ recipe, scale, onScaleChange, actions }: Re
                 Serves {recipe.servings}
               </Text>
             )}
+            {badges}
           </div>
           {actions && <div className="flex flex-wrap gap-2 md:justify-end">{actions}</div>}
         </div>

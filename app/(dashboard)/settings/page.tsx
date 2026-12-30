@@ -6,6 +6,7 @@
  * - App Theme: Theme preferences
  * - Manage Stores: Store/vendor management
  * - Manage Storage Locations: Storage location management
+ * - Recipe Categories and Recipe Tags: labels that can be set on recipes
  */
 
 'use client';
@@ -53,6 +54,8 @@ import {
   updateStore,
   deleteStore,
 } from '@/lib/api/reference-data';
+import RecipeLabelManager from '@/components/recipes/RecipeLabelManager';
+import { useRecipeLabels } from '@/hooks/useRecipeLabels';
 import { listMembers, updateMember, removeMember } from '@/lib/api/members';
 import { listInvitations, createInvitation, revokeInvitation, resendInvitation } from '@/lib/api/invitations';
 import { listUserFamilies } from '@/lib/api/families';
@@ -67,7 +70,10 @@ type DialogState =
   | { type: 'edit-location'; location: StorageLocation }
   | { type: 'create-store' }
   | { type: 'edit-store'; store: Store }
+  | { type: 'create-recipe-label' }
   | { type: 'invite-member' };
+
+const ADMIN_TABS = ['stores', 'locations', 'recipe-categories', 'recipe-tags'];
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -82,6 +88,8 @@ export default function SettingsPage() {
   const [stores, setStores] = useState<Store[]>([]);
   const [loadingData, setLoadingData] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  const recipeLabels = useRecipeLabels(loading || !isAdmin ? undefined : userContext?.familyId);
 
   // Members state
   const [members, setMembers] = useState<Member[]>([]);
@@ -98,7 +106,7 @@ export default function SettingsPage() {
     const searchParams = new URLSearchParams(window.location.search);
     const tabParam = searchParams.get('tab');
     const allowedTabs = isAdmin
-      ? ['members', 'theme', 'stores', 'locations', 'notifications', 'user-settings']
+      ? ['members', 'theme', ...ADMIN_TABS, 'notifications', 'user-settings']
       : ['members', 'theme', 'notifications', 'user-settings'];
 
     if (tabParam && allowedTabs.includes(tabParam)) {
@@ -107,7 +115,7 @@ export default function SettingsPage() {
   }, [isAdmin]);
 
   useEffect(() => {
-    if (!isAdmin && (activeTab === 'stores' || activeTab === 'locations')) {
+    if (!isAdmin && ADMIN_TABS.includes(activeTab)) {
       setActiveTab('members');
     }
   }, [activeTab, isAdmin]);
@@ -408,6 +416,15 @@ export default function SettingsPage() {
             Add Storage Location
           </Button>
         )
+      : activeTab === 'recipe-categories' || activeTab === 'recipe-tags'
+      ? (
+          <Button
+            variant="primary"
+            onClick={() => setDialogState({ type: 'create-recipe-label' })}
+          >
+            {activeTab === 'recipe-tags' ? 'Add Recipe Tag' : 'Add Recipe Category'}
+          </Button>
+        )
       : undefined
     : undefined;
 
@@ -420,6 +437,12 @@ export default function SettingsPage() {
       ? [
           { id: 'stores', label: 'Manage Stores', badge: stores.length },
           { id: 'locations', label: 'Manage Storage Locations', badge: locations.length },
+          {
+            id: 'recipe-categories',
+            label: 'Recipe Categories',
+            badge: recipeLabels.labels?.categories.length,
+          },
+          { id: 'recipe-tags', label: 'Recipe Tags', badge: recipeLabels.labels?.tags.length },
         ]
       : []),
   ];
@@ -448,6 +471,7 @@ export default function SettingsPage() {
         activeTab={activeTab}
         onChange={handleTabChange}
         responsiveMode="auto"
+        className="flex-wrap"
       />
 
       {/* Tab Content */}
@@ -587,6 +611,20 @@ export default function SettingsPage() {
               </>
             )}
           </div>
+        )}
+
+        {/* Recipe Categories and Recipe Tags Tabs */}
+        {(activeTab === 'recipe-categories' || activeTab === 'recipe-tags') && (
+          <RecipeLabelManager
+            key={activeTab}
+            familyId={userContext.familyId}
+            kind={activeTab === 'recipe-tags' ? 'tag' : 'category'}
+            source={recipeLabels}
+            isAdding={dialogState.type === 'create-recipe-label'}
+            onAddingChange={(isAdding) =>
+              setDialogState({ type: isAdding ? 'create-recipe-label' : 'none' })
+            }
+          />
         )}
 
         {/* Notifications Tab */}

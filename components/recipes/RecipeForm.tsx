@@ -9,15 +9,19 @@
 
 import { useState } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
-import { Alert, Button, Card, IconButton, Input, Text } from '@/components/common';
+import { Alert, Button, Card, IconButton, Input, Link, Select, Text } from '@/components/common';
 import { parseAmounts } from '@/lib/quantity';
-import type { RecipeContent, RecipeDraft } from '@/types/recipe';
+import type { RecipeDraft, RecipeInput, RecipeLabels } from '@/types/recipe';
 import { groupIngredients } from './RecipeView';
+import TagPicker from './TagPicker';
 
 interface RecipeFormProps {
   initial?: RecipeDraft;
+  /** The family's categories and tags, or null while they load. */
+  labels: RecipeLabels | null;
+  labelsError?: string | null;
   submitLabel: string;
-  onSubmit: (content: RecipeContent) => Promise<void>;
+  onSubmit: (content: RecipeInput) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -98,10 +102,19 @@ function RowButtons({ label, index, count, onMove, onRemove }: RowButtonsProps) 
   );
 }
 
-export default function RecipeForm({ initial, submitLabel, onSubmit, onCancel }: RecipeFormProps) {
+export default function RecipeForm({
+  initial,
+  labels,
+  labelsError,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: RecipeFormProps) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [servings, setServings] = useState(initial?.servings ? String(initial.servings) : '');
+  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? '');
+  const [tagIds, setTagIds] = useState(initial?.tagIds ?? []);
   const [sections, setSections] = useState<SectionDraft[]>(() =>
     initial
       ? groupIngredients(initial.ingredients).map((group) => ({
@@ -175,7 +188,7 @@ export default function RecipeForm({ initial, submitLabel, onSubmit, onCancel }:
   const isServingsValid = !servings.trim() || /^[1-9]\d{0,2}$/.test(servings.trim());
 
   /** The finished recipe, or a message saying what is missing. */
-  const build = (): RecipeContent | string => {
+  const build = (): RecipeInput | string => {
     const ingredients = sections.flatMap((section) =>
       section.ingredients
         .filter((ingredient) => !isBlank(ingredient))
@@ -209,6 +222,8 @@ export default function RecipeForm({ initial, submitLabel, onSubmit, onCancel }:
         heading: step.heading.trim() || null,
         text: step.text.trim(),
       })),
+      categoryId: categoryId || null,
+      tagIds,
     };
   };
 
@@ -266,6 +281,33 @@ export default function RecipeForm({ initial, submitLabel, onSubmit, onCancel }:
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>
+          {labels && labels.categories.length > 0 && (
+            <Select
+              label="Category"
+              wrapperClassName="max-w-md"
+              value={categoryId}
+              onChange={setCategoryId}
+              options={[
+                { value: '', label: 'No category' },
+                ...labels.categories.map(({ labelId, name }) => ({ value: labelId, label: name })),
+              ]}
+            />
+          )}
+          {labels && labels.tags.length > 0 && (
+            <TagPicker legend="Tags" tags={labels.tags} selected={tagIds} onChange={setTagIds} />
+          )}
+          {labels && (labels.categories.length === 0 || labels.tags.length === 0) && (
+            <Text variant="bodySmall" color="secondary">
+              Add recipe{' '}
+              {labels.categories.length === 0 && (
+                <Link href="/settings?tab=recipe-categories">categories</Link>
+              )}
+              {labels.categories.length === 0 && labels.tags.length === 0 && ' and '}
+              {labels.tags.length === 0 && <Link href="/settings?tab=recipe-tags">tags</Link>} in
+              Settings to use them here.
+            </Text>
+          )}
+          {labelsError && <Alert severity="warning">{labelsError}</Alert>}
         </div>
       </Card>
 
