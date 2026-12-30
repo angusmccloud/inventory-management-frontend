@@ -5,6 +5,7 @@
 
 import { apiClient } from '../api-client';
 import type {
+  ImportedRecipe,
   Recipe,
   RecipeContent,
   RecipeSummary,
@@ -26,6 +27,18 @@ export const getRecipe = (familyId: string, recipeId: string): Promise<Recipe> =
 
 export const createRecipe = (familyId: string, content: RecipeContent): Promise<Recipe> =>
   apiClient.post<Recipe>(base(familyId), content);
+
+/** Reads pasted text into a recipe to check. Returns null when it has no recipe. */
+export const importRecipe = async (
+  familyId: string,
+  text: string
+): Promise<ImportedRecipe | null> => {
+  const result = await apiClient.post<{ recipe: ImportedRecipe | null }>(
+    `${base(familyId)}/import`,
+    { text }
+  );
+  return result.recipe;
+};
 
 export const updateRecipe = (
   familyId: string,

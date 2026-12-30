@@ -9,7 +9,7 @@
 
 import { Card, Text } from '@/components/common';
 import { formatAmounts } from '@/lib/quantity';
-import type { RecipeContent, RecipeIngredient } from '@/types/recipe';
+import type { RecipeContent } from '@/types/recipe';
 import ScaleControl from './ScaleControl';
 
 interface RecipeViewProps {
@@ -19,14 +19,16 @@ interface RecipeViewProps {
   actions?: React.ReactNode;
 }
 
-interface IngredientGroup {
+interface IngredientGroup<T> {
   heading: string | null;
-  ingredients: RecipeIngredient[];
+  ingredients: T[];
 }
 
 /** Splits ingredients at each change of group, keeping their order. */
-export const groupIngredients = (ingredients: RecipeIngredient[]): IngredientGroup[] =>
-  ingredients.reduce<IngredientGroup[]>((groups, ingredient) => {
+export const groupIngredients = <T extends { group: string | null }>(
+  ingredients: T[]
+): IngredientGroup<T>[] =>
+  ingredients.reduce<IngredientGroup<T>[]>((groups, ingredient) => {
     const last = groups.at(-1);
     if (last && last.heading === ingredient.group) {
       last.ingredients.push(ingredient);

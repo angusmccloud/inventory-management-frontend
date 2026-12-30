@@ -11,6 +11,7 @@ import { Alert, PageContainer, PageHeader, PageLoading } from '@/components/comm
 import RecipeForm from '@/components/recipes/RecipeForm';
 import { useRecipe } from '@/hooks/useRecipe';
 import { updateRecipe } from '@/lib/api/recipes';
+import { toRecipeDraft } from '@/lib/quantity';
 
 export default function EditRecipePage({ params }: { params: Promise<{ recipeId: string }> }) {
   const { recipeId } = use(params);
@@ -26,7 +27,7 @@ export default function EditRecipePage({ params }: { params: Promise<{ recipeId:
     <PageContainer>
       <PageHeader title="Edit recipe" />
       <RecipeForm
-        initial={recipe}
+        initial={toRecipeDraft(recipe)}
         submitLabel="Save changes"
         onCancel={back}
         onSubmit={async (content) => {

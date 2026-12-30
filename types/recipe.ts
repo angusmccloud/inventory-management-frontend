@@ -69,3 +69,16 @@ export interface ShoppingResult {
   added: string[];
   failed: string[];
 }
+
+/** A recipe as it is typed in the form, with each amount as text such as "1 1/2 cups". */
+export interface RecipeDraft {
+  title: string | null;
+  description?: string | null;
+  servings: number | null;
+  ingredients: { amount: string; name: string; note: string | null; group: string | null }[];
+  steps: RecipeStep[];
+}
+
+export interface ImportedRecipe extends RecipeDraft {
+  titleIsSuggested: boolean;
+}

@@ -10,12 +10,12 @@
 import { useState } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { Alert, Button, Card, IconButton, Input, Text } from '@/components/common';
-import { amountsToInput, parseAmounts } from '@/lib/quantity';
-import type { RecipeContent } from '@/types/recipe';
+import { parseAmounts } from '@/lib/quantity';
+import type { RecipeContent, RecipeDraft } from '@/types/recipe';
 import { groupIngredients } from './RecipeView';
 
 interface RecipeFormProps {
-  initial?: RecipeContent;
+  initial?: RecipeDraft;
   submitLabel: string;
   onSubmit: (content: RecipeContent) => Promise<void>;
   onCancel: () => void;
@@ -109,7 +109,7 @@ export default function RecipeForm({ initial, submitLabel, onSubmit, onCancel }:
           heading: group.heading ?? '',
           ingredients: group.ingredients.map((ingredient) => ({
             id: newId(),
-            amount: amountsToInput(ingredient.amounts),
+            amount: ingredient.amount,
             name: ingredient.name,
             note: ingredient.note ?? '',
           })),

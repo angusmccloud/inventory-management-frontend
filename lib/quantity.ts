@@ -3,7 +3,7 @@
  * Feature: 018-recipes
  */
 
-import type { RecipeAmount, ShoppingAmount } from '@/types/recipe';
+import type { RecipeAmount, RecipeContent, RecipeDraft, ShoppingAmount } from '@/types/recipe';
 
 const GLYPHS: Record<string, string> = {
   '1/2': '½',
@@ -253,3 +253,15 @@ export const amountsToInput = (amounts: RecipeAmount[]): string =>
         .trim()
     )
     .join(' + ');
+
+/** A saved recipe as text for the form. */
+export const toRecipeDraft = (recipe: RecipeContent): RecipeDraft => ({
+  title: recipe.title,
+  description: recipe.description,
+  servings: recipe.servings,
+  steps: recipe.steps,
+  ingredients: recipe.ingredients.map(({ amounts, ...ingredient }) => ({
+    ...ingredient,
+    amount: amountsToInput(amounts),
+  })),
+});
