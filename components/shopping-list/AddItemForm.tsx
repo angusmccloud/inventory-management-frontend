@@ -15,6 +15,7 @@ import type { Store, InventoryItem } from '@/types/entities';
 import { Input, Select, Button, Autocomplete } from '@/components/common';
 import { Text } from '@/components/common/Text/Text';
 import { ToggleButton } from '@/components/common/ToggleButton/ToggleButton';
+import { parseQuantity, QUANTITY_ERROR } from '@/lib/quantity';
 
 interface AddItemFormProps {
   familyId: string;
@@ -24,7 +25,7 @@ interface AddItemFormProps {
 
 export default function AddItemForm({ familyId, onSubmit, onCancel }: AddItemFormProps) {
   const [name, setName] = useState('');
-  const [quantity, setQuantity] = useState<number | ''>('');
+  const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState<string>('');
   const [storeId, setStoreId] = useState<string>('');
   const [notes, setNotes] = useState('');
@@ -98,6 +99,12 @@ export default function AddItemForm({ familyId, onSubmit, onCancel }: AddItemFor
       return;
     }
 
+    const parsedQuantity = quantity.trim() ? parseQuantity(quantity) : null;
+    if (quantity.trim() && parsedQuantity === null) {
+      setError(QUANTITY_ERROR);
+      return;
+    }
+
     setIsSubmitting(true);
     setIsQuickAdding(keepModalOpen);
     try {
@@ -120,7 +127,7 @@ export default function AddItemForm({ familyId, onSubmit, onCancel }: AddItemFor
         {
           itemId: selectedInventoryId || createdInventoryItemId || null,
           name: name.trim(),
-          quantity: quantity === '' ? null : Number(quantity),
+          quantity: parsedQuantity,
           unit: unit.trim() || null,
           storeId: storeId || null,
           notes: notes.trim() || null,
@@ -210,13 +217,12 @@ export default function AddItemForm({ familyId, onSubmit, onCancel }: AddItemFor
 
         {/* Quantity */}
         <Input
-          type="number"
+          type="text"
           id="quantity"
           label="Quantity (optional)"
-          value={quantity === '' ? '' : String(quantity)}
-          onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
-          placeholder="1"
-          min={1}
+          value={quantity}
+          onChange={(e) => setQuantity(e.target.value)}
+          placeholder="1 or 1 1/2"
           disabled={isSubmitting}
         />
 

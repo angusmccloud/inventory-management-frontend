@@ -22,6 +22,7 @@ export interface ShoppingListItem {
   unit: string | null;
   notes: string | null;
   inventoryNotes?: string | null; // Notes from linked inventory item
+  recipes?: { recipeId: string; title: string }[]; // Recipes this item was added for
   version: number;
   addedBy: string;
   addedByName?: string | null; // Denormalized for display

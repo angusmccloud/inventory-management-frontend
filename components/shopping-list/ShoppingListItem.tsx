@@ -8,6 +8,7 @@
 'use client';
 
 import { ShoppingListItem } from '@/lib/api/shoppingList';
+import { formatAmount } from '@/lib/quantity';
 import { useState } from 'react';
 import { TrashIcon, CheckCircleIcon } from '@heroicons/react/24/solid';
 import { CheckCircleIcon as CheckCircleOutlineIcon } from '@heroicons/react/24/outline';
@@ -63,7 +64,7 @@ export default function ShoppingListItemComponent({
           {isPurchased ? (
             <CheckCircleIcon className="h-6 w-6 text-success" />
           ) : (
-            <CheckCircleOutlineIcon className="h-6 w-6 text-text-subtle" />
+            <CheckCircleOutlineIcon className="text-text-subtle h-6 w-6" />
           )}
         </div>
 
@@ -76,11 +77,16 @@ export default function ShoppingListItemComponent({
             {item.quantity && (
               <span className="text-text-subtle">
                 {' '}
-                ({item.quantity}
-                {item.unit ? ` ${item.unit}` : ''})
+                ({formatAmount({ quantity: item.quantity, unit: item.unit })})
               </span>
             )}
           </h3>
+
+          {item.recipes && item.recipes.length > 0 && (
+            <Text variant="caption" color="secondary" className="mt-1">
+              For {item.recipes.map((recipe) => recipe.title).join(', ')}
+            </Text>
+          )}
 
           {/* Item Details */}
           {(item.inventoryNotes || item.notes) && (

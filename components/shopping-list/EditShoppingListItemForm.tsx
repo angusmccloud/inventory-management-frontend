@@ -12,6 +12,7 @@ import { ShoppingListItem, UpdateShoppingListItemRequest } from '@/lib/api/shopp
 import { listStores } from '@/lib/api/reference-data';
 import type { Store } from '@/types/entities';
 import { Input, Select, Button, Text } from '@/components/common';
+import { parseQuantity, QUANTITY_ERROR, quantityToInput } from '@/lib/quantity';
 
 interface EditShoppingListItemFormProps {
   familyId: string;
@@ -27,7 +28,8 @@ export default function EditShoppingListItemForm({
   onCancel,
 }: EditShoppingListItemFormProps) {
   const [name, setName] = useState(item.name);
-  const [quantity, setQuantity] = useState<number | ''>(item.quantity || '');
+  const initialQuantity = item.quantity ? quantityToInput(item.quantity) : '';
+  const [quantity, setQuantity] = useState(initialQuantity);
   const [unit, setUnit] = useState<string>(item.unit || '');
   const [storeId, setStoreId] = useState<string>(item.storeId || '');
   const [notes, setNotes] = useState(item.notes || '');
@@ -64,11 +66,23 @@ export default function EditShoppingListItemForm({
       return;
     }
 
+    // Leave an untouched amount exactly as it was
+    const parsedQuantity =
+      quantity === initialQuantity
+        ? item.quantity
+        : quantity.trim()
+          ? parseQuantity(quantity)
+          : null;
+    if (quantity.trim() && parsedQuantity === null) {
+      setError(QUANTITY_ERROR);
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       await onSubmit({
         name: name.trim(),
-        quantity: quantity === '' ? null : Number(quantity),
+        quantity: parsedQuantity,
         unit: unit.trim() || null,
         storeId: storeId || null,
         notes: notes.trim() || null,
@@ -102,13 +116,12 @@ export default function EditShoppingListItemForm({
 
         {/* Quantity */}
         <Input
-          type="number"
+          type="text"
           id="edit-quantity"
           label="Quantity (optional)"
-          value={quantity === '' ? '' : String(quantity)}
-          onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
-          placeholder="1"
-          min={1}
+          value={quantity}
+          onChange={(e) => setQuantity(e.target.value)}
+          placeholder="1 or 1 1/2"
           disabled={isSubmitting}
         />
 
